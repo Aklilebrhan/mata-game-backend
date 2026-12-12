@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Mata.Shared\Mata.Shared.csproj" />
+    <ProjectReference Include="..\Mata.Contracts\Mata.Contracts.csproj" />
+  </ItemGroup>
+</Project>

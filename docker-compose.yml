@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: mata-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mata_game}
+      POSTGRES_USER: ${POSTGRES_USER:-mata_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mata_dev_password_change_me}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - mata_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mata_admin} -d ${POSTGRES_DB:-mata_game}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: mata-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - mata_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mata-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=${POSTGRES_DB:-mata_game};Username=${POSTGRES_USER:-mata_admin};Password=${POSTGRES_PASSWORD:-mata_dev_password_change_me}"
+      ConnectionStrings__Redis: "redis:6379"
+      Jwt__Issuer: ${JWT_ISSUER:-MataGameBackend}
+      Jwt__Audience: ${JWT_AUDIENCE:-MataGameClients}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-CHANGE_THIS_TO_A_32_PLUS_CHAR_SECURE_RANDOM_SECRET_KEY_2026}
+      InternalServer__ApiKey: ${INTERNAL_SERVER_API_KEY:-CHANGE_THIS_UNITY_DEDICATED_SERVER_SHARED_SECRET}
+    ports:
+      - "8080:8080"
+
+volumes:
+  mata_postgres_data:
+  mata_redis_data:

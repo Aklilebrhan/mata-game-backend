@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Multi-targeted so Unity (netstandard2.1) and ASP.NET Core (.NET 9) share the exact same DTOs and Netcode payloads -->
+    <TargetFrameworks>net9.0;netstandard2.1</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,39 @@
+# Build artifacts
+bin/
+obj/
+out/
+publish/
+TestResults/
+*.user
+*.suo
+*.userprefs
+
+# IDE & Editors
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment & Secrets
+.env
+.env.local
+appsettings.Development.json
+appsettings.Local.json
+*.pfx
+*.key
+
+# Logs & Temp
+logs/
+*.log
+tmp/
+
+# Docker volumes
+.docker/
+
+# Unity generated files (for unity-netcode preview/if opened in Unity)
+unity-netcode/Library/
+unity-netcode/Temp/
+unity-netcode/Obj/
+unity-netcode/Logs/
+*.csproj.user

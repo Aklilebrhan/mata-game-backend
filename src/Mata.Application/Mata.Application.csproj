@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Mata.Domain\Mata.Domain.csproj" />
+    <ProjectReference Include="..\Mata.Contracts\Mata.Contracts.csproj" />
+    <ProjectReference Include="..\Mata.Shared\Mata.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.5" />
+  </ItemGroup>
+</Project>
