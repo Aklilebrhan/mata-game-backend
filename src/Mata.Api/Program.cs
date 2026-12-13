@@ -156,17 +156,24 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<MataDbContext>();
-    if (builder.Configuration.GetValue("Database:EnsureCreatedOnStartup", true))
+    if (db.Database.IsNpgsql() && builder.Configuration.GetValue("Database:UseMigrationsOnStartup", true))
+        await db.Database.MigrateAsync();
+    else if (builder.Configuration.GetValue("Database:EnsureCreatedOnStartup", true))
         await db.Database.EnsureCreatedAsync();
 
     if (builder.Configuration.GetValue("Database:AutoSeedOnStartup", true))
         await CampusWorldSeeder.SeedAsync(db);
 }
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || builder.Configuration.GetValue("Swagger:Enabled", false))
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Mata Game Backend API v1");
+        c.DisplayRequestDuration();
+        c.EnablePersistAuthorization();
+    });
 }
 
 app.UseCors();

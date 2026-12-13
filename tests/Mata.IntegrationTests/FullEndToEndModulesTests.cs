@@ -99,6 +99,23 @@ public sealed class FullEndToEndModulesTests : IClassFixture<MataApiFactory>
 
         var inventory = (await (await client.GetAsync("/api/v1/avatars/me/inventory")).Content.ReadFromJsonAsync<List<PlayerInventoryItemDto>>())!;
         Assert.Contains(inventory, i => i.IsEquipped && i.Slot == EquipmentSlot.Torso);
+
+        // Swagger / OpenAPI document generation succeeds across all controllers
+        var swaggerRes = await client.GetAsync("/swagger/v1/swagger.json");
+        swaggerRes.EnsureSuccessStatusCode();
+
+        // Malformed null username returns 400 validation instead of 500 NullReferenceException
+        var badRegRes = await client.PostAsync("/api/v1/accounts/register",
+            new StringContent("{\"username\":null,\"email\":\"x@y.com\",\"password\":\"Password!123\"}",
+                System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, badRegRes.StatusCode);
+
+        // Logout succeeds with empty body and revokes JWT immediately
+        var logoutRes = await client.PostAsync("/api/v1/accounts/logout", null);
+        Assert.Equal(HttpStatusCode.NoContent, logoutRes.StatusCode);
+
+        var afterLogout = await client.GetAsync("/api/v1/accounts/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
     }
 
     [Fact]

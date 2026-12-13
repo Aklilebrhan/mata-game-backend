@@ -1,0 +1,612 @@
+{
+  "info": {
+    "name": "Mata 4 Kilo - 6 Kilo Game Backend API",
+    "description": "End-to-end API collection covering all 12 modules, SignalR/Netcode server endpoints, and monitoring for Mata Game Backend.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "00. Health, Swagger & Metrics",
+      "item": [
+        {
+          "name": "Health Live",
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/health/live" }
+        },
+        {
+          "name": "Health Ready (PostgreSQL + Redis)",
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/health/ready" }
+        },
+        {
+          "name": "Prometheus Metrics",
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/metrics" }
+        },
+        {
+          "name": "Swagger OpenAPI JSON",
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/swagger/v1/swagger.json" }
+        }
+      ]
+    },
+    {
+      "name": "01. Account Management",
+      "item": [
+        {
+          "name": "Register Player 1 (4 Kilo)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const suffix = Math.floor(1000 + Math.random() * 9000);",
+                  "pm.environment.set('playerUsername', 'abebe_' + suffix);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Registered 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.environment.set('accessToken', data.accessToken);",
+                  "pm.environment.set('refreshToken', data.refreshToken);",
+                  "pm.environment.set('accountId', data.account.accountId);",
+                  "pm.environment.set('playerId', data.account.playerId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{playerUsername}}\",\n  \"email\": \"{{playerUsername}}@example.com\",\n  \"password\": \"CampusLife#2026\",\n  \"displayName\": \"Abebe Kebede\",\n  \"campusAffiliation\": 0,\n  \"department\": \"Computer Science\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/accounts/register"
+          }
+        },
+        {
+          "name": "Register Player 2 (5 Kilo)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const suffix = Math.floor(1000 + Math.random() * 9000);",
+                  "pm.environment.set('secondUsername', 'selam_' + suffix);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Registered Player 2', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.environment.set('secondAccessToken', data.accessToken);",
+                  "pm.environment.set('secondPlayerId', data.account.playerId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{secondUsername}}\",\n  \"email\": \"{{secondUsername}}@example.com\",\n  \"password\": \"CampusLife#2026\",\n  \"displayName\": \"Selam Tadesse\",\n  \"campusAffiliation\": 1,\n  \"department\": \"Software Engineering\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/accounts/register"
+          }
+        },
+        {
+          "name": "Login Player 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.environment.set('accessToken', data.accessToken);",
+                  "pm.environment.set('refreshToken', data.refreshToken);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{playerUsername}}\",\n  \"password\": \"CampusLife#2026\",\n  \"deviceInfo\": \"Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/accounts/login"
+          }
+        },
+        {
+          "name": "Get My Account",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/accounts/me" }
+        },
+        {
+          "name": "Request University Verification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const data = pm.response.json();",
+                  "if (data.devVerificationCode) pm.environment.set('devVerificationCode', data.devVerificationCode);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"universityEmail\": \"{{playerUsername}}@aau.edu.et\",\n  \"studentIdNumber\": \"UGR/4040/16\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/accounts/university-verification/request"
+          }
+        },
+        {
+          "name": "Confirm University Verification",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"verificationCode\": \"{{devVerificationCode}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/accounts/university-verification/confirm"
+          }
+        },
+        {
+          "name": "Refresh Access Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  pm.environment.set('accessToken', data.accessToken);",
+                  "  pm.environment.set('refreshToken', data.refreshToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\",\n  \"deviceInfo\": \"Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/accounts/refresh"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Player Profile",
+      "item": [
+        { "name": "Get My Profile", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/profiles/me" } },
+        {
+          "name": "Update My Profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Always between 4 Kilo CNCS and 5 Kilo AAiT\",\n  \"academicYear\": 3,\n  \"homeZoneId\": \"4kilo-cncs\",\n  \"currentTitle\": \"4Kilo Runner\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/profiles/me"
+          }
+        },
+        { "name": "Search Players", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/profiles/search?page=1&pageSize=20" } },
+        { "name": "Leaderboard", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/profiles/leaderboard?top=25" } }
+      ]
+    },
+    {
+      "name": "03. Avatar & Customization",
+      "item": [
+        { "name": "Get My Avatar Loadout", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/avatars/me" } },
+        {
+          "name": "Update Avatar Customization",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bodyType\": 1,\n  \"heightScale\": 1.05,\n  \"skinToneHex\": \"#8D5524\",\n  \"facePresetId\": \"face_default_01\",\n  \"eyeStyleId\": \"eye_01\",\n  \"eyeColorHex\": \"#2B1B17\",\n  \"eyebrowStyleId\": \"brow_01\",\n  \"hairStyleId\": \"hair_afro_fade\",\n  \"hairColorHex\": \"#1A1A1A\",\n  \"facialHairStyleId\": \"none\",\n  \"voicePitch\": 1.0,\n  \"animationStyleId\": \"walk_campus_casual\",\n  \"customSliders\": { \"shoulderWidth\": 0.55 }\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/avatars/me/customization"
+          }
+        },
+        { "name": "Browse Clothing Catalog", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/avatars/clothing-catalog" } },
+        {
+          "name": "Get My Inventory",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const items = pm.response.json();",
+                  "const wearable = items.find(i => i.itemKind === 0);",
+                  "if (wearable) pm.environment.set('inventoryItemId', wearable.inventoryItemId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/avatars/me/inventory" }
+        },
+        {
+          "name": "Equip Clothing Item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"playerInventoryItemId\": \"{{inventoryItemId}}\",\n  \"colorTintHex\": \"#1E293B\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/avatars/me/equip"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Multiplayer Sessions & Matchmaking",
+      "item": [
+        { "name": "List Open Sessions", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/sessions" } },
+        {
+          "name": "Matchmake Open World (4 Kilo Square)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Matchmake 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.environment.set('sessionId', data.sessionId);",
+                  "pm.environment.set('joinTicket', data.joinTicket);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": 0,\n  \"preferredZoneId\": \"4kilo-square\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/sessions/matchmake"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Unity Netcode Dedicated Server Bridge",
+      "item": [
+        {
+          "name": "Dedicated Server Heartbeat",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Server-Secret", "value": "{{serverSecret}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serverKey\": \"default-local-ngo\",\n  \"region\": \"addis-local\",\n  \"zoneScope\": \"FullDistrict\",\n  \"publicHost\": \"127.0.0.1\",\n  \"udpPort\": 7777,\n  \"status\": 1,\n  \"currentPlayers\": 1,\n  \"maxPlayers\": 128,\n  \"serverVersion\": \"1.0.0\",\n  \"activeSessionIds\": [\"{{sessionId}}\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/internal/netcode/servers/heartbeat"
+          }
+        },
+        {
+          "name": "Validate Join Ticket (NGO ConnectionApproval)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Server-Secret", "value": "{{serverSecret}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"joinTicket\": \"{{joinTicket}}\",\n  \"sessionId\": \"{{sessionId}}\",\n  \"serverKey\": \"default-local-ngo\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/internal/netcode/validate-ticket"
+          }
+        },
+        {
+          "name": "Ingest Player State Batch (Populates Redis Keys)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Server-Secret", "value": "{{serverSecret}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"serverKey\": \"default-local-ngo\",\n  \"states\": [\n    {\n      \"playerId\": \"{{playerId}}\",\n      \"displayName\": \"Abebe Kebede\",\n      \"zoneId\": \"4kilo-square\",\n      \"x\": 4.0,\n      \"y\": 0.0,\n      \"z\": 402.0,\n      \"rotationY\": 90.0,\n      \"movementState\": 1,\n      \"health\": 100,\n      \"energy\": 95,\n      \"hunger\": 90,\n      \"mood\": 100,\n      \"networkTick\": 100\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/internal/netcode/state-batch"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Real-Time Player State (Redis)",
+      "item": [
+        {
+          "name": "Update My State",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"playerId\": \"{{playerId}}\",\n  \"sessionId\": \"{{sessionId}}\",\n  \"displayName\": \"Abebe Kebede\",\n  \"zoneId\": \"4kilo-square\",\n  \"x\": 6.0,\n  \"y\": 0.0,\n  \"z\": 403.0,\n  \"movementState\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/world-state/me"
+          }
+        },
+        { "name": "Get Nearby Players", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/world-state/sessions/{{sessionId}}/nearby?x=4&z=402&radius=150" } },
+        { "name": "Get Zone Players (4 Kilo Square)", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/world-state/zones/4kilo-square/players" } },
+        { "name": "Get All Zone Populations", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/world-state/zones/population" } }
+      ]
+    },
+    {
+      "name": "07. Social & Friendships",
+      "item": [
+        {
+          "name": "Send Friend Request (Player 1 -> Player 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) pm.environment.set('friendshipId', pm.response.json().friendshipId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"targetPlayerId\": \"{{secondPlayerId}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/social/friends/requests"
+          }
+        },
+        {
+          "name": "Accept Friend Request (as Player 2)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{secondAccessToken}}", "type": "string" }] },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/social/friends/requests/{{friendshipId}}/accept"
+          }
+        },
+        { "name": "Get My Friends", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/social/friends" } }
+      ]
+    },
+    {
+      "name": "08. Community & Messaging",
+      "item": [
+        {
+          "name": "Create Community",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const d = pm.response.json();",
+                  "  pm.environment.set('communityId', d.id);",
+                  "  pm.environment.set('channelId', d.defaultChannelId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"4 Kilo - 6 Kilo Runners\",\n  \"description\": \"Campus athletics and study group\",\n  \"category\": 0,\n  \"homeZoneId\": \"4kilo-cncs\",\n  \"visibility\": 0,\n  \"maxMembers\": 100\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/communities"
+          }
+        },
+        { "name": "List Communities", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/communities" } },
+        {
+          "name": "Send Channel Message",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"content\": \"Meet at 4 Kilo square near Abebe's kiosk!\",\n  \"messageType\": 0\n}" },
+            "url": "{{baseUrl}}/api/v1/messages/channels/{{channelId}}"
+          }
+        },
+        { "name": "Get Channel Messages", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/messages/channels/{{channelId}}" } },
+        {
+          "name": "Send Direct Message to Player 2",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"recipientPlayerId\": \"{{secondPlayerId}}\",\n  \"content\": \"Selam! Let's grab macchiato at 5 Kilo.\",\n  \"messageType\": 0\n}" },
+            "url": "{{baseUrl}}/api/v1/messages/direct"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. NPC & 4 Kilo-6 Kilo World",
+      "item": [
+        { "name": "Get World Zones", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/world/zones" } },
+        { "name": "Get Landmarks", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/world/landmarks" } },
+        {
+          "name": "Get NPCs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const npcs = pm.response.json();",
+                  "const almaz = npcs.find(n => n.code === 'npc-5k-almaz');",
+                  "const tigre = npcs.find(n => n.code === 'npc-4k-tigre-bajaj');",
+                  "if (almaz) pm.environment.set('npcId', almaz.id);",
+                  "if (tigre) pm.environment.set('bajajNpcId', tigre.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/world/npcs" }
+        },
+        {
+          "name": "Work Campus Shift (Almaz Buna Stand)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"action\": 3,\n  \"playerPosX\": 32,\n  \"playerPosY\": 0,\n  \"playerPosZ\": 1452\n}" },
+            "url": "{{baseUrl}}/api/v1/world/npcs/{{npcId}}/interact"
+          }
+        },
+        {
+          "name": "Ride Bajaj Transit (4 Kilo -> 6 Kilo Main)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"action\": 5,\n  \"targetZoneId\": \"6kilo-main\",\n  \"playerPosX\": 8,\n  \"playerPosY\": 0,\n  \"playerPosZ\": 405\n}" },
+            "url": "{{baseUrl}}/api/v1/world/npcs/{{bajajNpcId}}/interact"
+          }
+        },
+        { "name": "Get Quests", "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/world/quests" } }
+      ]
+    },
+    {
+      "name": "10. Economy & Inventory",
+      "item": [
+        { "name": "Get My Wallet", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/economy/wallet" } },
+        { "name": "Get Wallet Transactions", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/economy/wallet/transactions" } },
+        {
+          "name": "Get Shop Listings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const shops = pm.response.json();",
+                  "if (shops.length > 0) pm.environment.set('listingId', shops[0].listingId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": "{{baseUrl}}/api/v1/economy/shops" }
+        },
+        {
+          "name": "Purchase Item (Idempotent)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": { "exec": ["pm.variables.set('idemKey', 'pm-' + Date.now());"], "type": "text/javascript" }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"listingId\": \"{{listingId}}\",\n  \"quantity\": 1,\n  \"idempotencyKey\": \"{{idemKey}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/economy/purchase"
+          }
+        },
+        {
+          "name": "Transfer Credits to Player 2",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": { "exec": ["pm.variables.set('trKey', 'tr-' + Date.now());"], "type": "text/javascript" }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"recipientPlayerId\": \"{{secondPlayerId}}\",\n  \"amount\": 25,\n  \"note\": \"Buna treat\",\n  \"idempotencyKey\": \"{{trKey}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/economy/transfer"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Notifications",
+      "item": [
+        { "name": "Get Notifications", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/notifications?unreadOnly=false" } },
+        { "name": "Get Unread Count", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/notifications/unread-count" } },
+        { "name": "Mark All Read", "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/notifications/read-all" } },
+        { "name": "Get Preferences", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/notifications/preferences" } }
+      ]
+    },
+    {
+      "name": "12. Moderation & Analytics",
+      "item": [
+        {
+          "name": "Submit Player Report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) pm.environment.set('reportId', pm.response.json().id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"targetPlayerId\": \"{{secondPlayerId}}\",\n  \"category\": 3,\n  \"description\": \"Test report from Postman\"\n}" },
+            "url": "{{baseUrl}}/api/v1/moderation/reports"
+          }
+        },
+        {
+          "name": "Track Analytics Event",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"eventName\": \"PostmanApiSmokeTest\",\n  \"zoneId\": \"4kilo-square\",\n  \"durationMs\": 42\n}" },
+            "url": "{{baseUrl}}/api/v1/analytics/events"
+          }
+        }
+      ]
+    }
+  ]
+}

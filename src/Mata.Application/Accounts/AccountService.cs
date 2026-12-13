@@ -48,8 +48,9 @@ public sealed class AccountService(
         bool includeDevCode,
         CancellationToken ct = default)
     {
-        var username = request.Username.Trim();
-        var email = request.Email.Trim();
+        var username = (request.Username ?? string.Empty).Trim();
+        var email = (request.Email ?? string.Empty).Trim();
+        var password = request.Password ?? string.Empty;
 
         if (username.Length < 3 || username.Length > 24 || !username.All(c => char.IsLetterOrDigit(c) || c is '_' or '.'))
             return AppError.Validation("account.invalid_username", "Username must be 3-24 characters using letters, digits, '.' or '_'.");
@@ -57,7 +58,7 @@ public sealed class AccountService(
         if (!email.Contains('@') || !email.Contains('.'))
             return AppError.Validation("account.invalid_email", "A valid email address is required.");
 
-        if (request.Password.Length < 8)
+        if (password.Length < 8)
             return AppError.Validation("account.weak_password", "Password must be at least 8 characters.");
 
         var normUser = username.ToUpperInvariant();
@@ -85,7 +86,7 @@ public sealed class AccountService(
             NormalizedUsername = normUser,
             Email = email,
             NormalizedEmail = normEmail,
-            PasswordHash = passwordHasher.HashPassword(request.Password),
+            PasswordHash = passwordHasher.HashPassword(password),
             Role = AccountRole.Player,
             Status = AccountStatus.Active,
             CampusAffiliation = request.CampusAffiliation,
@@ -221,13 +222,17 @@ public sealed class AccountService(
         string? userAgent,
         CancellationToken ct = default)
     {
-        var norm = request.Identifier.Trim().ToUpperInvariant();
+        var norm = (request.Identifier ?? string.Empty).Trim().ToUpperInvariant();
+        var providedPassword = request.Password ?? string.Empty;
+        if (string.IsNullOrEmpty(norm) || string.IsNullOrEmpty(providedPassword))
+            return AppError.Unauthorized("account.invalid_credentials", "Invalid username/email or password.");
+
         var account = await db.Accounts
             .Include(a => a.Profile)
             .FirstOrDefaultAsync(a => a.NormalizedUsername == norm || a.NormalizedEmail == norm, ct);
 
         var now = clock.UtcNow;
-        if (account is null || !passwordHasher.VerifyPassword(account.PasswordHash, request.Password))
+        if (account is null || !passwordHasher.VerifyPassword(account.PasswordHash, providedPassword))
         {
             db.SecurityAuditLogs.Add(new SecurityAuditLog
             {
@@ -236,7 +241,7 @@ public sealed class AccountService(
                 Severity = "Warning",
                 IpAddress = ipAddress,
                 UserAgent = userAgent,
-                DetailsJson = $"{{\"identifier\":\"{request.Identifier.Replace("\"", "")}\"}}",
+                DetailsJson = $"{{\"identifier\":\"{(request.Identifier ?? string.Empty).Replace("\"", "")}\"}}",
                 CreatedAt = now
             });
             await db.SaveChangesAsync(ct);
@@ -349,18 +354,20 @@ public sealed class AccountService(
 
     public async Task<Result> ChangePasswordAsync(Guid accountId, ChangePasswordRequest request, CancellationToken ct = default)
     {
-        if (request.NewPassword.Length < 8)
+        var newPassword = request.NewPassword ?? string.Empty;
+        var currentPassword = request.CurrentPassword ?? string.Empty;
+        if (newPassword.Length < 8)
             return Result.Failure(AppError.Validation("account.weak_password", "New password must be at least 8 characters."));
 
         var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == accountId, ct);
         if (account is null)
             return Result.Failure(AppError.NotFound("account.not_found", "Account not found."));
 
-        if (!passwordHasher.VerifyPassword(account.PasswordHash, request.CurrentPassword))
+        if (!passwordHasher.VerifyPassword(account.PasswordHash, currentPassword))
             return Result.Failure(AppError.Unauthorized("account.invalid_password", "Current password is incorrect."));
 
         var now = clock.UtcNow;
-        account.PasswordHash = passwordHasher.HashPassword(request.NewPassword);
+        account.PasswordHash = passwordHasher.HashPassword(newPassword);
         account.UpdatedAt = now;
 
         // Revoke all active refresh tokens on password change
@@ -401,7 +408,7 @@ public sealed class AccountService(
         bool includeDevCode,
         CancellationToken ct = default)
     {
-        var uniEmail = request.UniversityEmail.Trim().ToLowerInvariant();
+        var uniEmail = (request.UniversityEmail ?? string.Empty).Trim().ToLowerInvariant();
         if (!uniEmail.Contains('@') || !(uniEmail.EndsWith(".edu.et") || uniEmail.EndsWith(".edu") || uniEmail.Contains("aau")))
             return AppError.Validation("account.invalid_university_email", "Please provide a valid university email (e.g., name@aau.edu.et).");
 
@@ -448,7 +455,11 @@ public sealed class AccountService(
         CancellationToken ct = default)
     {
         var now = clock.UtcNow;
-        var codeHash = SecurityHelpers.Sha256Hex(request.VerificationCode.Trim());
+        var code = (request.VerificationCode ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(code))
+            return AppError.Validation("account.invalid_verification_code", "Verification code is invalid or expired.");
+
+        var codeHash = SecurityHelpers.Sha256Hex(code);
 
         var latest = await db.UniversityVerificationRequests
             .Where(r => r.AccountId == accountId && !r.IsVerified && r.ExpiresAt > now)

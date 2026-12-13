@@ -24,12 +24,15 @@ Backend platform, multiplayer world management, and Unity Netcode integration fo
 
 ## Quick Start
 
-### Option A: Docker Compose (PostgreSQL + Redis + API)
+### Option A: Docker Compose (PostgreSQL + Redis + Redis Insight + API)
 ```bash
 cp .env.example .env
-docker compose up --build
+docker compose up -d --build
 ```
-API & Swagger UI: `http://localhost:8080/swagger`
+- **API & Swagger UI**: `http://localhost:8080/swagger`
+- **Redis Insight**: `http://localhost:5540` (pre-connected to `Mata-Redis`)
+- **Postman Collection & Environment**: [postman/MataGameBackend.postman_collection.json](postman/MataGameBackend.postman_collection.json) and [postman/MataLocal.postman_environment.json](postman/MataLocal.postman_environment.json)
+- **Full Testing Guide**: [docs/TESTING_GUIDE.md](docs/TESTING_GUIDE.md) and [scripts/verify-testing-env.ps1](scripts/verify-testing-env.ps1)
 
 ### Option B: Local .NET 9 Development
 1. Ensure PostgreSQL and Redis are running (or run only DB/Redis via Docker: `docker compose up -d postgres redis`).

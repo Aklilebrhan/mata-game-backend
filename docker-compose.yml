@@ -32,6 +32,22 @@ services:
       timeout: 3s
       retries: 10
 
+  redisinsight:
+    image: redis/redisinsight:latest
+    container_name: mata-redisinsight
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      RI_REDIS_HOST: redis
+      RI_REDIS_PORT: 6379
+      RI_REDIS_ALIAS: Mata-Redis
+    ports:
+      - "${REDISINSIGHT_PORT:-5540}:5540"
+    volumes:
+      - mata_redisinsight_data:/data
+
   api:
     build:
       context: .
@@ -50,11 +66,15 @@ services:
       ConnectionStrings__Redis: "redis:6379"
       Jwt__Issuer: ${JWT_ISSUER:-MataGameBackend}
       Jwt__Audience: ${JWT_AUDIENCE:-MataGameClients}
-      Jwt__SigningKey: ${JWT_SIGNING_KEY:-CHANGE_THIS_TO_A_32_PLUS_CHAR_SECURE_RANDOM_SECRET_KEY_2026}
-      InternalServer__ApiKey: ${INTERNAL_SERVER_API_KEY:-CHANGE_THIS_UNITY_DEDICATED_SERVER_SHARED_SECRET}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:-MATA_DEV_SIGNING_KEY_PLEASE_CHANGE_IN_PROD_MIN_32_CHARS_2026}
+      InternalServer__ApiKey: ${INTERNAL_SERVER_API_KEY:-MATA_DEV_UNITY_NETCODE_SERVER_SECRET_CHANGE_ME}
+      Database__UseMigrationsOnStartup: "true"
+      Database__AutoSeedOnStartup: "true"
+      Swagger__Enabled: "true"
     ports:
       - "8080:8080"
 
 volumes:
   mata_postgres_data:
   mata_redis_data:
+  mata_redisinsight_data:
